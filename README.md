@@ -8,6 +8,40 @@ It sits under a simple rule: **client data doesn't go into AI tools.** People ma
 - **No AI judging your text.** Asking an AI whether text is sensitive would mean sending it to AI first. This uses simple, predictable rules instead.
 - **No dependencies.** Plain Node.js (20 or later).
 
+## Quick start
+
+```bash
+git clone https://github.com/jameshub97/prompt-guard.git
+cd prompt-guard
+npm test
+printf 'Acme Freight\n' > /tmp/demo-watchlist.txt
+PROMPT_GUARD_WATCHLIST=/tmp/demo-watchlist.txt node bin/prompt-guard.js "Draft an update for Acme Freight"
+```
+
+The last command should be blocked. That demo uses a throwaway watchlist, so it won't touch a real one. Then create your own watchlist and connect it to Claude Code (see **Set up** below).
+
+## What it looks like
+
+When a prompt to Claude Code contains something on your watchlist, it never leaves your machine. You see:
+
+```text
+prompt-guard
+Blocked: this contains client details from your watchlist:
+  - "Acme Freight" (Acme Freight)
+  - "Jo Bloggs" (Acme Freight)
+Remove or generalise them, then try again.
+```
+
+Rewrite it in general terms ("a logistics client's release process") and send it again. With warnings switched on, likely real data is flagged too:
+
+```text
+Check: this may contain real data:
+  - percentage: "40%"
+  - date: "12 March"
+  - count of people: "35 engineers"
+  - name-like word: "Priya"
+```
+
 ## What it does
 
 | Layer | What it catches | Can you skip it? |
@@ -79,9 +113,22 @@ Start with blocks only. Turn warnings on once you've seen how noisy they are for
 
 Claude Code is the only tool here with a hook that can stop a prompt automatically. For anything else (a web chat, Copilot, another assistant), check text before you paste it:
 
+Check what's on your clipboard (macOS):
+
 ```bash
-pbpaste | node bin/prompt-guard.js          # check your clipboard (macOS)
-node bin/prompt-guard.js --warn "some text" # check text, with warnings
+pbpaste | node bin/prompt-guard.js --warn
+```
+
+Check some text directly:
+
+```bash
+node bin/prompt-guard.js --warn "some text"
+```
+
+To make the clipboard check a one-word habit, add an alias to `~/.zshrc` (use your real path), then type `pg` before you paste anything client-related:
+
+```bash
+alias pg='pbpaste | node /path/to/prompt-guard/bin/prompt-guard.js --warn'
 ```
 
 Exit codes: `0` clear, `1` warnings only, `2` blocked, `3` no watchlist.
@@ -99,6 +146,30 @@ Exit codes: `0` clear, `1` warnings only, `2` blocked, `3` no watchlist.
 - The folder guard checks paths and commands it can see. A command that reaches a client folder indirectly (a script, a relative path after `cd`) may not be caught.
 - Check each client's NDA: some forbid even anonymised descriptions of their work.
 - Only Claude Code is protected automatically. Other tools need the manual check.
+
+## Make it your own
+
+| To change... | Edit | Notes |
+|---|---|---|
+| What gets blocked | `~/.prompt-guard/watchlist.txt` | One entry per line, `[Client]` headings. Never commit it. |
+| Words that shouldn't trigger warnings | `~/.prompt-guard/allowlist.txt` | Your own name, product names, tools you mention often. |
+| Which folders are off limits | `PROMPT_GUARD_FOLDERS` | Separate several with `:` (`;` on Windows). |
+| The warning patterns | `src/guard.js`, `WARN_PATTERNS` | Each is a name and a regular expression. Add one for your field, e.g. invoice or ticket numbers. |
+| Built-in safe words | `src/guard.js`, `BASE_ALLOW` | Common capitalised words that are never warned about. |
+| Support for another AI tool | `bin/prompt-guard.js` | Exit codes (`0` clear, `1` warnings, `2` blocked, `3` no watchlist) make it easy to call from another tool's hook or a script. |
+
+Adding a warning pattern? Add a test showing what it catches **and** one showing ordinary text it leaves alone, so it doesn't get noisy. Then:
+
+```bash
+npm test
+```
+
+## Design choices
+
+- **Why not use AI to spot sensitive text?** Because that means sending the text to an AI first, which is the thing this exists to prevent. Simple local rules are predictable, and you can read every one of them.
+- **Why block rather than redact?** Swapping names for placeholders feels safe, but pseudonymised notes are still client notes. Blocking makes you stop and rewrite in general terms.
+- **Why fail closed?** A safety net that silently switches off when something goes wrong is worse than none, because you'd trust it anyway.
+- **Why no dependencies?** Everything you install is code you're trusting with your prompts. Plain Node.js keeps that list to one.
 
 ## Tests
 
