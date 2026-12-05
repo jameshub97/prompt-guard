@@ -72,6 +72,12 @@ Project Kestrel
 acme-freight.co.uk
 ```
 
+**Tips for a good watchlist:**
+
+- **List the forms you actually type.** prompt-guard matches whole names, so "Jo", "Mr Bloggs", "AF" or "Kestrel" on their own need their own lines if you use them.
+- **You don't need to list spacing variants.** For multi-word names, "AcmeFreight", "acmefreight", "acme_freight", "Acme%20Freight" and "Acme Freights" are all caught from the one entry "Acme Freight".
+- **Avoid common words.** A one-word entry like "Bramble" also blocks "bramble jam". Prefer the fuller name ("Bramble Health") unless the short form is what slips out.
+
 Keep this file backed up, and never commit it anywhere. It is itself client data.
 
 Optional: `~/.prompt-guard/allowlist.txt` lists capitalised words that are fine to send (tool names, your own product names), separated by spaces or new lines. It only affects warnings.
@@ -174,6 +180,7 @@ Good to know:
 
 ## Limits (be honest about these)
 
+- It's built to catch **slips, not deliberate disguise.** Typos ("Acme Frieght") and look-alike letters from other alphabets get through: fuzzy matching would block too much ordinary text.
 - It only catches what's on your watchlist, plus the warning patterns. A detail you haven't listed, described in other words, will get through. It's a safety net under your own judgement, not a replacement for it.
 - Pseudonymised notes are still client notes. Swapping names doesn't make engagement notes safe to send, and the guard won't know.
 - The folder guard checks paths and commands it can see. A command that reaches a client folder indirectly (a script, a relative path after `cd`) may not be caught.
@@ -210,7 +217,7 @@ npm test
 npm test
 ```
 
-31 tests, using invented clients and people only (the git tests use real temporary repositories). Never put real client data in tests.
+36 tests, using invented clients and people only (the git tests use real temporary repositories). Never put real client data in tests.
 
 ## Contributing, security and licence
 

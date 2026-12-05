@@ -1,6 +1,6 @@
 {
   "name": "prompt-guard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "A local check that stops client names and details reaching AI tools. No dependencies, nothing hosted, no AI judging your text.",
   "bin": {

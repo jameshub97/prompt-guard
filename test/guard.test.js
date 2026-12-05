@@ -103,3 +103,37 @@ test('describe() names what matched without repeating the whole message', () => 
   assert.match(message, /"Jo Bloggs" \(Acme Freight\)/);
   assert.doesNotMatch(message, /secret plan/);
 });
+
+// 0.2.1: forms that used to slip past (found by trying to get names through).
+test('catches names run together, in camelCase or as one word', () => {
+  for (const text of ['Rename the AcmeFreight service', 'acmefreight dashboard', 'ACMEFREIGHT logs', 'two acmefreights']) {
+    assert.deepEqual(blockedTerms(text), ['Acme Freight'], text);
+  }
+});
+
+test('catches URL-encoded names', () => {
+  assert.deepEqual(blockedTerms('https://x.example/?q=Acme%20Freight'), ['Acme Freight']);
+  assert.deepEqual(blockedTerms('broken %E0%A4%A encoding, Acme Freight'), ['Acme Freight']); // bad sequences are left alone
+});
+
+test('catches names with invisible characters inside', () => {
+  assert.deepEqual(blockedTerms('Ac­me Freight'), ['Acme Freight']); // soft hyphen
+  assert.deepEqual(blockedTerms('Acme​ Fre‍ight'), ['Acme Freight']); // zero-width characters
+});
+
+test('catches plurals of multi-word names', () => {
+  assert.deepEqual(blockedTerms('Both Acme Freights teams'), ['Acme Freight']);
+});
+
+test('new matching does not raise false alarms on ordinary developer text', () => {
+  for (const text of [
+    'Rename the freightCalculator module',
+    'Write tests for the AcmeFreightliner class', // longer word, different name
+    'acmefreightliner logs',
+    'The brambles in the garden', // single-word entries stay exact
+    'Explain useEffect versus useLayoutEffect',
+    'Our iPhone and macOS builds fail on CI',
+  ]) {
+    assert.deepEqual(blockedTerms(text), [], text);
+  }
+});

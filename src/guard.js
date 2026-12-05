@@ -19,11 +19,25 @@ const DEFAULT_ALLOWLIST = path.join(os.homedir(), '.prompt-guard', 'allowlist.tx
  * Padding with spaces lets us match whole words with a simple includes().
  */
 function normalise(text) {
+  let s = String(text);
+  // Invisible formatting characters (zero-width spaces, soft hyphens) are removed,
+  // so "Ac\u00adme" reads as "Acme".
+  s = s.replace(/\p{Cf}/gu, '');
+  // URL-encoded text is decoded: "Acme%20Freight" reads as "Acme Freight".
+  s = s.replace(/(?:%[0-9A-Fa-f]{2})+/g, (m) => {
+    try {
+      return decodeURIComponent(m);
+    } catch {
+      return m;
+    }
+  });
+  // camelCase and PascalCase are split: "AcmeFreight" reads as "Acme Freight".
+  s = s.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2');
   return (
     ' ' +
-    String(text)
+    s
       .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '') // strip accents: "Zoë" matches "zoe"
+      .replace(/[\u0300-\u036f]/g, '') // strip accents: "Zoë" matches "zoe"
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim() +
@@ -103,6 +117,24 @@ function capitalisedWords(text, allow) {
 }
 
 /**
+ * Does the normalised text contain this entry?
+ * - the entry as whole words: " acme freight "
+ * - for multi-word entries only: a plural (" acme freights ") or the words run
+ *   together ("acmefreight", "acmefreights"), as a whole word, so
+ *   "acmefreightliner" doesn't count
+ */
+function matches(hay, tokens, key) {
+  if (hay.includes(key)) return true;
+  // Plurals and run-together forms only for multi-word entries: a single word
+  // like "Bramble" stays exact, so "brambles" in ordinary text isn't blocked.
+  const words = key.trim().split(' ');
+  if (words.length < 2) return false;
+  if (hay.includes(key.trimEnd() + 's ')) return true;
+  const joined = words.join('');
+  return tokens.has(joined) || tokens.has(joined + 's');
+}
+
+/**
  * Check a piece of text.
  * @returns {{ blocked: Array<{term, client}>, warnings: Array<{kind, match}> }}
  */
@@ -110,11 +142,11 @@ function check(text, { watchlist = [], warn = false, allowlist = [] } = {}) {
   const hay = normalise(text);
   const seen = new Set();
   const blocked = [];
+  const tokens = new Set(hay.trim().split(' '));
   for (const entry of watchlist) {
-    if (hay.includes(entry.key) && !seen.has(entry.key)) {
-      seen.add(entry.key);
-      blocked.push({ term: entry.term, client: entry.client });
-    }
+    if (seen.has(entry.key) || !matches(hay, tokens, entry.key)) continue;
+    seen.add(entry.key);
+    blocked.push({ term: entry.term, client: entry.client });
   }
 
   const warnings = [];
