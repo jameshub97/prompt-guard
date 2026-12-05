@@ -1,69 +1,97 @@
 # prompt-guard
 
-A local safety net that stops client names and details reaching AI tools.
+**Stops you accidentally sending a client's name or details to an AI tool.**
 
-It sits under a simple rule: **client data doesn't go into AI tools.** People make mistakes, especially when moving fast, so this checks every prompt before it leaves your machine and stops the ones that contain something from your watchlist.
+You write a list of names that must never leave your machine: clients, people, project codenames, email domains. prompt-guard checks what you're about to send to an AI tool, or commit to git, and stops it if any of those names are in it. It tells you what it found, so you can rewrite it in general terms and carry on.
 
-- **Local only.** Nothing is sent anywhere. No account, no server.
-- **No AI judging your text.** Asking an AI whether text is sensitive would mean sending it to AI first. This uses simple, predictable rules instead.
-- **No dependencies.** Plain Node.js (20 or later).
+It's for anyone who uses AI tools alongside client work: freelancers, consultants, agencies and engineering teams.
 
-## Quick start
+- **It stays on your computer.** Nothing is sent anywhere. No account, no server.
+- **It doesn't use AI to decide.** Asking an AI whether text is sensitive would mean sending it to AI first. prompt-guard uses simple rules you can read.
+- **Nothing else to install.** It needs only Node.js.
+
+## Try it in two minutes
+
+You'll need [Node.js](https://nodejs.org) version 20 or later, and git. To check, run `node --version` in a terminal.
+
+**1. Download it and run its tests.**
 
 ```bash
 git clone https://github.com/jameshub97/prompt-guard.git
 cd prompt-guard
 npm test
-printf 'Acme Freight\n' > /tmp/demo-watchlist.txt
-PROMPT_GUARD_WATCHLIST=/tmp/demo-watchlist.txt node bin/prompt-guard.js "Draft an update for Acme Freight"
 ```
 
-The last command should be blocked. That demo uses a throwaway watchlist, so it won't touch a real one. Then create your own watchlist and connect it to Claude Code (see **Set up** below).
+You should see a line saying `pass 36` and another saying `fail 0`.
 
-## What it looks like
+**2. Make a practice watchlist with one made-up client.**
 
-When a prompt to Claude Code contains something on your watchlist, it never leaves your machine. You see:
+```bash
+printf 'Acme Freight\n' > /tmp/demo-watchlist.txt
+export PROMPT_GUARD_WATCHLIST=/tmp/demo-watchlist.txt
+```
+
+**3. Try to send that name.**
+
+```bash
+node bin/prompt-guard.js "Draft an update for Acme Freight"
+```
+
+You should see:
 
 ```text
-prompt-guard
 Blocked: this contains client details from your watchlist:
-  - "Acme Freight" (Acme Freight)
-  - "Jo Bloggs" (Acme Freight)
+  - "Acme Freight"
 Remove or generalise them, then try again.
 ```
 
-Rewrite it in general terms ("a logistics client's release process") and send it again. With warnings switched on, likely real data is flagged too:
+**4. Now say the same thing in general terms.**
 
-```text
-Check: this may contain real data:
-  - percentage: "40%"
-  - date: "12 March"
-  - count of people: "35 engineers"
-  - name-like word: "Priya"
+```bash
+node bin/prompt-guard.js "Draft an update for a logistics client"
 ```
 
-## What it does
+You should see `Clear: no watchlist entries found.` That's the whole idea.
 
-| Layer | What it catches | Can you skip it? |
+When you're done, close the terminal (or run `unset PROMPT_GUARD_WATCHLIST`) so the practice list isn't used again.
+
+<details>
+<summary>On Windows (PowerShell)?</summary>
+
+```powershell
+git clone https://github.com/jameshub97/prompt-guard.git
+cd prompt-guard
+npm test
+"Acme Freight" | Out-File -Encoding utf8 "$env:TEMP\demo-watchlist.txt"
+$env:PROMPT_GUARD_WATCHLIST = "$env:TEMP\demo-watchlist.txt"
+node bin/prompt-guard.js "Draft an update for Acme Freight"
+```
+
+</details>
+
+## Set it up for real
+
+About ten minutes. Start with your watchlist, then pick the parts you need:
+
+| If you use... | Set up | What you get |
 |---|---|---|
-| **Block** | Anything on your watchlist: client and company names, people, codenames, email domains. Whole words, ignoring case, punctuation and accents ("ACME-freight", "Acme Freight," and "acme freight" all match). | No |
-| **Warn** (off by default) | Things that often mean real data: percentages, dates, counts of people ("35 engineers"), email addresses, links, quoted speech, and capitalised name-like words that aren't on your allowlist. | Yes, start the message with `#ok ` |
-| **Folder guard** | Stops Claude Code reading, editing, searching or running commands inside your client folders. | No |
+| Claude Code | Part A | Every prompt is checked automatically, and AI can't open your client folders |
+| ChatGPT, Copilot or any other AI chat | Part B | A one-word check before you paste |
+| git | Part C | Client names can't end up in your code or commit messages |
 
-## Set up
+### First: your watchlist
 
-### 1. Create your watchlist (outside any code repo)
+Create the file:
 
 ```bash
 mkdir -p ~/.prompt-guard
 touch ~/.prompt-guard/watchlist.txt
 ```
 
-Fill it in yourself. Don't paste client details into an AI tool to help you write it.
+Open `~/.prompt-guard/watchlist.txt` in any text editor and add your clients, one name per line. Type it yourself: don't ask an AI tool to help write it.
 
 ```text
-# One entry per line. Blank lines and lines starting with # are ignored.
-# An optional [heading] says which client the entries below belong to.
+# Lines starting with # are notes. A [heading] says which client the lines below belong to.
 
 [Acme Freight]
 Acme Freight
@@ -72,19 +100,20 @@ Project Kestrel
 acme-freight.co.uk
 ```
 
-**Tips for a good watchlist:**
+**Tips:**
 
-- **List the forms you actually type.** prompt-guard matches whole names, so "Jo", "Mr Bloggs", "AF" or "Kestrel" on their own need their own lines if you use them.
-- **You don't need to list spacing variants.** For multi-word names, "AcmeFreight", "acmefreight", "acme_freight", "Acme%20Freight" and "Acme Freights" are all caught from the one entry "Acme Freight".
-- **Avoid common words.** A one-word entry like "Bramble" also blocks "bramble jam". Prefer the fuller name ("Bramble Health") unless the short form is what slips out.
+- **Add the short forms you actually type.** It matches whole names, so if you ever write "Jo", "AF" or just "Kestrel", give each its own line.
+- **You don't need spelling variants.** From the one line "Acme Freight", it also catches "AcmeFreight", "acmefreight", "acme_freight", "ACME-FREIGHT", "Acme%20Freight" and "Acme Freights".
+- **Avoid everyday words.** A client called "Bramble" would also block "bramble jam". Use the fuller name ("Bramble Health") unless the short one is what slips out.
+- **Treat this file as client data.** Back it up, and never put it in a git repository.
 
-Keep this file backed up, and never commit it anywhere. It is itself client data.
+An empty watchlist is fine: everything goes through until you add names.
 
-Optional: `~/.prompt-guard/allowlist.txt` lists capitalised words that are fine to send (tool names, your own product names), separated by spaces or new lines. It only affects warnings.
+### Part A: Claude Code (automatic)
 
-### 2. Connect it to Claude Code
-
-Add this to `~/.claude/settings.json`, using the real path to this folder:
+1. In the prompt-guard folder, run `pwd` and copy the folder path it prints. You'll use it in step 3.
+2. Open Claude Code's settings file, `~/.claude/settings.json`. If it doesn't exist yet, create it.
+3. Paste this in, replacing `/path/to/prompt-guard` (twice) with the path from step 1:
 
 ```json
 {
@@ -102,60 +131,37 @@ Add this to `~/.claude/settings.json`, using the real path to this folder:
 }
 ```
 
-If you already have a `hooks` section, merge these entries into it. Then type `/hooks` in Claude Code to check they're registered.
+   If the file already had settings in it, keep them: add the `hooks` section alongside them, or merge these two entries into your existing `hooks`.
 
-### 3. Settings (environment variables)
+4. Start Claude Code and type `/hooks`. You should see **UserPromptSubmit** and **PreToolUse** listed.
+5. **Test it:** add `Test Client` to your watchlist, then ask Claude Code *"Write a note for Test Client"*. It should be blocked before anything is sent. Remove `Test Client` afterwards.
 
-| Variable | Default | What it does |
+Client folders: by default, Claude Code is stopped from opening anything in `~/Clients`. Keep client files there, or choose other folders (see **Settings**).
+
+### Part B: any other AI tool (a quick check before pasting)
+
+Other tools can't be stopped automatically, so make checking a habit: copy your text, type `pg`, and only paste if it says **Clear**.
+
+Set up the `pg` shortcut once. Use the path from Part A, step 1, and add the line for your system to your shell's settings file:
+
+| System | Add this line to | Line |
 |---|---|---|
-| `PROMPT_GUARD_WATCHLIST` | `~/.prompt-guard/watchlist.txt` | Where your watchlist is |
-| `PROMPT_GUARD_ALLOWLIST` | `~/.prompt-guard/allowlist.txt` | Words that are fine for warnings |
-| `PROMPT_GUARD_WARN` | off | Set to `1` to switch warnings on |
-| `PROMPT_GUARD_FOLDERS` | `~/Clients` | Protected folders, separated by `:` (`;` on Windows) |
+| macOS | `~/.zshrc` | `alias pg='pbpaste \| node /path/to/prompt-guard/bin/prompt-guard.js --warn'` |
+| Linux | `~/.bashrc` | `alias pg='xclip -o -selection clipboard \| node /path/to/prompt-guard/bin/prompt-guard.js --warn'` |
+| Windows | your PowerShell profile (`notepad $PROFILE`) | `function pg { Get-Clipboard \| node C:/path/to/prompt-guard/bin/prompt-guard.js --warn }` |
 
-Start with blocks only. Turn warnings on once you've seen how noisy they are for the way you write.
+Open a new terminal, copy some text, and type `pg`.
 
-## Other AI tools
+### Part C: git commits
 
-Claude Code is the only tool here with a hook that can stop a prompt automatically. For anything else (a web chat, Copilot, another assistant), check text before you paste it:
-
-Check what's on your clipboard (macOS):
-
-```bash
-pbpaste | node bin/prompt-guard.js --warn
-```
-
-Check some text directly:
-
-```bash
-node bin/prompt-guard.js --warn "some text"
-```
-
-To make the clipboard check a one-word habit, add an alias to `~/.zshrc` (use your real path), then type `pg` before you paste anything client-related:
-
-```bash
-alias pg='pbpaste | node /path/to/prompt-guard/bin/prompt-guard.js --warn'
-```
-
-Exit codes: `0` clear, `1` warnings only, `2` blocked, `3` no watchlist.
-
-## Git hooks: keep client details out of commits
-
-The same watchlist can stop client names ending up in code, comments, file names or commit messages. Secret scanners catch keys and passwords; they don't know your clients' names.
-
-Install it in a repository:
+In each repository you want protected:
 
 ```bash
 cd your-repo
 node /path/to/prompt-guard/bin/install-git-hooks.js
 ```
 
-That adds two git hooks:
-
-- **pre-commit** checks the lines you're adding and the names of new or renamed files. Lines you're only removing don't count, so old history you can't change won't block you.
-- **commit-msg** checks your commit message.
-
-A blocked commit looks like this:
+It should say `pre-commit: installed.` and `commit-msg: installed.` From then on, a commit that adds a watchlist name, in a file, a file name or the commit message, is stopped:
 
 ```text
 prompt-guard
@@ -164,52 +170,88 @@ Blocked: these staged changes contain client details from your watchlist:
 Remove or generalise them, stage again, then commit.
 ```
 
-Good to know:
+If the repository already has git hooks (from husky, lefthook or your own scripts), the installer leaves them alone and tells you the one line to add.
 
-- **It never overwrites an existing hook** (from husky, lefthook or your own scripts). It tells you the one line to add instead.
-- **Blocks only, no warnings.** Code is full of numbers and dates, so warnings would be noise here.
-- **It fails closed:** no watchlist file means no commit, with a message saying how to fix it.
-- `git commit --no-verify` skips all git hooks. That's git's own escape hatch: use it knowingly, not by habit.
-- It checks commits on your machine only. For a whole team, run the same check in CI too.
+## When it blocks something
 
-## Behaviour worth knowing
+Nothing is sent. You see what matched, never your whole message:
 
-- **It fails closed.** If the watchlist file is missing or the prompt can't be read, Claude Code prompts are blocked with a message saying how to fix it. The safety net is never silently off. (An empty watchlist file is fine.)
-- **Messages name what matched, not your whole prompt**, and they're shown to you, not sent to Claude.
-- **`#ok ` skips warnings only.** A watchlist match can't be skipped: remove or generalise it.
+```text
+prompt-guard
+Blocked: this contains client details from your watchlist:
+  - "Acme Freight" (Acme Freight)
+  - "Jo Bloggs" (Acme Freight)
+Remove or generalise them, then try again.
+```
 
-## Limits (be honest about these)
+Rewrite it in general terms ("a logistics client's release process") and send it again. A watchlist match can't be skipped: that's the point.
 
-- It's built to catch **slips, not deliberate disguise.** Typos ("Acme Frieght") and look-alike letters from other alphabets get through: fuzzy matching would block too much ordinary text.
-- It only catches what's on your watchlist, plus the warning patterns. A detail you haven't listed, described in other words, will get through. It's a safety net under your own judgement, not a replacement for it.
-- Pseudonymised notes are still client notes. Swapping names doesn't make engagement notes safe to send, and the guard won't know.
-- The folder guard checks paths and commands it can see. A command that reaches a client folder indirectly (a script, a relative path after `cd`) may not be caught.
-- Check each client's NDA: some forbid even anonymised descriptions of their work.
-- Only Claude Code is protected automatically. Other tools need the manual check.
+**Optional warnings.** Switch them on (see **Settings**) and it also flags things that often mean real data, even when no watchlist name is present:
+
+```text
+Check: this may contain real data:
+  - percentage: "40%"
+  - date: "12 March"
+  - count of people: "35 engineers"
+  - name-like word: "Priya"
+```
+
+If it's fine to send, start your message with `#ok ` to skip warnings. Start with warnings off, and turn them on once you know how noisy they are for the way you write.
+
+## Settings
+
+Set these as environment variables if you want something other than the defaults.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `PROMPT_GUARD_WATCHLIST` | `~/.prompt-guard/watchlist.txt` | Where your watchlist is |
+| `PROMPT_GUARD_WARN` | off | Set to `1` to switch warnings on |
+| `PROMPT_GUARD_ALLOWLIST` | `~/.prompt-guard/allowlist.txt` | Words that are fine to send and shouldn't trigger warnings, such as your own name and product names |
+| `PROMPT_GUARD_FOLDERS` | `~/Clients` | Folders Claude Code can't open, separated by `:` (`;` on Windows) |
+
+## Turn it off or remove it
+
+- **Claude Code:** delete the two prompt-guard entries from the `hooks` section of `~/.claude/settings.json`, then restart Claude Code.
+- **The `pg` shortcut:** delete its line from your shell's settings file.
+- **git:** in that repository, delete `.git/hooks/pre-commit` and `.git/hooks/commit-msg` (if they say `# prompt-guard` inside). For a single commit, `git commit --no-verify` skips all git hooks: use it knowingly, not by habit.
+- **Your watchlist** stays in `~/.prompt-guard` until you delete it.
+
+## What it won't do
+
+Be clear about these before you rely on it:
+
+- **It catches slips, not deliberate disguise.** Typos ("Acme Frieght") and look-alike letters from other alphabets get through. Fuzzy matching would block too much ordinary text.
+- **It only knows your list.** A detail you haven't listed, or the same thing described in other words, gets through. It's a second pair of eyes, not a replacement for your judgement.
+- **Swapping names doesn't make notes safe.** Notes with the names changed are still a client's notes.
+- **Only Claude Code is protected automatically.** Everything else relies on the `pg` habit.
+- **The folder guard sees paths and commands,** not everything. A script that reaches a client folder indirectly may not be caught.
+- **Check each client's contract.** Some forbid even anonymised descriptions of their work.
+
+## Good to know
+
+- **It fails closed.** If your watchlist file is missing, Claude Code prompts and git commits are stopped with a message saying how to fix it, so the safety net is never silently off.
+- **Its messages are for you only.** In Claude Code they're shown to you, not sent to the AI.
+- **Exit codes** for scripts: `0` clear, `1` warnings only, `2` blocked, `3` no watchlist.
 
 ## Make it your own
 
 | To change... | Edit | Notes |
 |---|---|---|
-| What gets blocked | `~/.prompt-guard/watchlist.txt` | One entry per line, `[Client]` headings. Never commit it. |
-| Words that shouldn't trigger warnings | `~/.prompt-guard/allowlist.txt` | Your own name, product names, tools you mention often. |
-| Which folders are off limits | `PROMPT_GUARD_FOLDERS` | Separate several with `:` (`;` on Windows). |
-| The warning patterns | `src/guard.js`, `WARN_PATTERNS` | Each is a name and a regular expression. Add one for your field, e.g. invoice or ticket numbers. |
-| Built-in safe words | `src/guard.js`, `BASE_ALLOW` | Common capitalised words that are never warned about. |
-| Support for another AI tool | `bin/prompt-guard.js` | Exit codes (`0` clear, `1` warnings, `2` blocked, `3` no watchlist) make it easy to call from another tool's hook or a script. |
+| What gets blocked | `~/.prompt-guard/watchlist.txt` | One name per line, `[Client]` headings |
+| Words that shouldn't trigger warnings | `~/.prompt-guard/allowlist.txt` | Your name, product names, tools you mention often |
+| Which folders are off limits | `PROMPT_GUARD_FOLDERS` | Separate several with `:` (`;` on Windows) |
+| The warning patterns | `src/guard.js`, `WARN_PATTERNS` | Each is a name and a regular expression, for example invoice or ticket numbers in your field |
+| Built-in safe words | `src/guard.js`, `BASE_ALLOW` | Common capitalised words that are never warned about |
+| Support for another AI tool | `bin/prompt-guard.js` | The exit codes make it easy to call from another tool's hook or a script |
 
-Adding a warning pattern? Add a test showing what it catches **and** one showing ordinary text it leaves alone, so it doesn't get noisy. Then:
+Adding a warning pattern? Add a test showing what it catches **and** one showing ordinary text it leaves alone, so it doesn't get noisy. Then run `npm test`.
 
-```bash
-npm test
-```
+## Why it works this way
 
-## Design choices
-
-- **Why not use AI to spot sensitive text?** Because that means sending the text to an AI first, which is the thing this exists to prevent. Simple local rules are predictable, and you can read every one of them.
-- **Why block rather than redact?** Swapping names for placeholders feels safe, but pseudonymised notes are still client notes. Blocking makes you stop and rewrite in general terms.
-- **Why fail closed?** A safety net that silently switches off when something goes wrong is worse than none, because you'd trust it anyway.
-- **Why no dependencies?** Everything you install is code you're trusting with your prompts. Plain Node.js keeps that list to one.
+- **No AI deciding what's sensitive,** because that means sending the text to an AI first, the very thing this prevents. Simple rules are predictable, and you can read every one.
+- **It blocks rather than hiding names,** because notes with the names swapped are still client notes. Stopping makes you rewrite in general terms.
+- **It fails closed,** because a safety net that quietly switches off is worse than none: you'd trust it anyway.
+- **No dependencies,** because everything you install is code you're trusting with your prompts.
 
 ## Tests
 
@@ -217,11 +259,11 @@ npm test
 npm test
 ```
 
-36 tests, using invented clients and people only (the git tests use real temporary repositories). Never put real client data in tests.
+36 tests, using made-up clients and people only. The git tests use real temporary repositories. Never put real client data in tests.
 
 ## Contributing, security and licence
 
-- Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The rules are short: no dependencies, no network calls, no AI judging text, invented data only.
-- Found a way past the check? Please report it privately: see [SECURITY.md](SECURITY.md).
-- Maintained in spare time, with no guaranteed support.
+- Ideas and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The rules are short: no dependencies, no network calls, no AI judging text, made-up data only.
+- Found a way to get a name past it? Please report it privately: see [SECURITY.md](SECURITY.md).
+- Maintained in spare time, with no guaranteed support. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 - MIT licence. Made by [TFM Labs](https://frixe.io) (Tech Friction Methods Ltd).
