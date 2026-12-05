@@ -133,6 +133,39 @@ alias pg='pbpaste | node /path/to/prompt-guard/bin/prompt-guard.js --warn'
 
 Exit codes: `0` clear, `1` warnings only, `2` blocked, `3` no watchlist.
 
+## Git hooks: keep client details out of commits
+
+The same watchlist can stop client names ending up in code, comments, file names or commit messages. Secret scanners catch keys and passwords; they don't know your clients' names.
+
+Install it in a repository:
+
+```bash
+cd your-repo
+node /path/to/prompt-guard/bin/install-git-hooks.js
+```
+
+That adds two git hooks:
+
+- **pre-commit** checks the lines you're adding and the names of new or renamed files. Lines you're only removing don't count, so old history you can't change won't block you.
+- **commit-msg** checks your commit message.
+
+A blocked commit looks like this:
+
+```text
+prompt-guard
+Blocked: these staged changes contain client details from your watchlist:
+  - notes.md:2: "Jo Bloggs" (Acme Freight)
+Remove or generalise them, stage again, then commit.
+```
+
+Good to know:
+
+- **It never overwrites an existing hook** (from husky, lefthook or your own scripts). It tells you the one line to add instead.
+- **Blocks only, no warnings.** Code is full of numbers and dates, so warnings would be noise here.
+- **It fails closed:** no watchlist file means no commit, with a message saying how to fix it.
+- `git commit --no-verify` skips all git hooks. That's git's own escape hatch: use it knowingly, not by habit.
+- It checks commits on your machine only. For a whole team, run the same check in CI too.
+
 ## Behaviour worth knowing
 
 - **It fails closed.** If the watchlist file is missing or the prompt can't be read, Claude Code prompts are blocked with a message saying how to fix it. The safety net is never silently off. (An empty watchlist file is fine.)
@@ -177,7 +210,7 @@ npm test
 npm test
 ```
 
-21 tests, using invented clients and people only. Never put real client data in tests.
+31 tests, using invented clients and people only (the git tests use real temporary repositories). Never put real client data in tests.
 
 ## Contributing, security and licence
 
