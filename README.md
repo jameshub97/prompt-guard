@@ -1,5 +1,10 @@
 # prompt-guard
 
+[![Tests](https://github.com/jameshub97/prompt-guard/actions/workflows/test.yml/badge.svg)](https://github.com/jameshub97/prompt-guard/actions/workflows/test.yml)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+![Node 20 or later](https://img.shields.io/badge/node-20%2B-339933.svg)
+![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)
+
 **Stops you accidentally sending a client's name or details to an AI tool.**
 
 You write a list of names that must never leave your machine: clients, people, project codenames, email domains. prompt-guard checks what you're about to send to an AI tool, or commit to git, and stops it if any of those names are in it. It tells you what it found, so you can rewrite it in general terms and carry on.
@@ -9,6 +14,24 @@ It's for anyone who uses AI tools alongside client work: freelancers, consultant
 - **It stays on your computer.** Nothing is sent anywhere. No account, no server.
 - **It doesn't use AI to decide.** Asking an AI whether text is sensitive would mean sending it to AI first. prompt-guard uses simple rules you can read.
 - **Nothing else to install.** It needs only Node.js.
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph local["On your computer"]
+        F["Claude Code opening<br/>a client folder"] --> X["Refused"]
+        P["Claude Code prompt"] --> C{"Any watchlist<br/>name in it?"}
+        T["Text you copied,<br/>checked with pg"] --> C
+        G["git commit"] --> C
+        C -- "Yes" --> S["Stopped: you see<br/>what matched"]
+        S --> R["Rewrite in<br/>general terms"]
+        R --> C
+    end
+    C -- "No" --> O["Sent to the AI tool,<br/>or committed"]
+```
+
+Your text is checked on your computer, against your list, before it goes anywhere. Only text with no watchlist names in it gets through.
 
 ## Try it in two minutes
 
@@ -22,7 +45,7 @@ cd prompt-guard
 npm test
 ```
 
-You should see a line saying `pass 36` and another saying `fail 0`.
+You should see a line saying `pass 45` and another saying `fail 0`.
 
 **2. Make a practice watchlist with one made-up client.**
 
@@ -71,22 +94,31 @@ node bin/prompt-guard.js "Draft an update for Acme Freight"
 
 ## Set it up for real
 
-About ten minutes. Start with your watchlist, then pick the parts you need:
+About five minutes. Two commands do most of it.
 
-| If you use... | Set up | What you get |
-|---|---|---|
-| Claude Code | Part A | Every prompt is checked automatically, and AI can't open your client folders |
-| ChatGPT, Copilot or any other AI chat | Part B | A one-word check before you paste |
-| git | Part C | Client names can't end up in your code or commit messages |
+| If you use... | You get |
+|---|---|
+| Claude Code | Every prompt is checked automatically, and AI can't open your client folders |
+| ChatGPT, Copilot or any other AI chat | A one-word check (`pg`) before you paste |
+| git | Client names can't end up in your code or commit messages |
 
-### First: your watchlist
+### 1. Run setup
 
-Create the file:
+From the prompt-guard folder:
 
 ```bash
-mkdir -p ~/.prompt-guard
-touch ~/.prompt-guard/watchlist.txt
+node bin/setup.js
 ```
+
+It asks before changing anything, then:
+
+- **creates your watchlist** at `~/.prompt-guard/watchlist.txt`, readable only by you (if you don't have one yet);
+- **connects Claude Code:** it backs up `~/.claude/settings.json`, keeps everything already in it, and adds the two prompt-guard hooks;
+- **prints the `pg` line** for your system and the git command (steps 4 and 5 below).
+
+It's safe to run again: it only adds what's missing. Don't use Claude Code? Answer `n` to that step.
+
+### 2. Fill in your watchlist
 
 Open `~/.prompt-guard/watchlist.txt` in any text editor and add your clients, one name per line. Type it yourself: don't ask an AI tool to help write it.
 
@@ -109,11 +141,45 @@ acme-freight.co.uk
 
 An empty watchlist is fine: everything goes through until you add names.
 
-### Part A: Claude Code (automatic)
+### 3. Check it's all switched on
 
-1. In the prompt-guard folder, run `pwd` and copy the folder path it prints. You'll use it in step 3.
-2. Open Claude Code's settings file, `~/.claude/settings.json`. If it doesn't exist yet, create it.
-3. Paste this in, replacing `/path/to/prompt-guard` (twice) with the path from step 1:
+```bash
+node bin/doctor.js
+```
+
+```text
+prompt-guard doctor
+
+  ✓ Node 22.12.0
+
+Watchlist
+  ✓ /Users/you/.prompt-guard/watchlist.txt has 12 entries
+  ✓ Readable only by you
+
+Claude Code
+  ✓ Prompts are checked before they are sent
+  ✓ Client folders are off-limits to Claude Code
+
+Git (this folder)
+  ! Commits here aren't checked (missing: pre-commit, commit-msg)
+      → node "/Users/you/prompt-guard/bin/install-git-hooks.js"
+
+Self-test
+  ✓ Matching works (an invented name was caught, ordinary text passed)
+
+All set.
+```
+
+`✓` working, `!` worth a look, `✗` not protecting you yet. Every problem comes with the fix. It never prints the names in your watchlist. Run it any time something seems off, for example after moving the prompt-guard folder.
+
+**Test Claude Code:** restart it, add `Test Client` to your watchlist, then ask *"Write a note for Test Client"*. It should be blocked before anything is sent. Remove `Test Client` afterwards.
+
+Client folders: by default, Claude Code is stopped from opening anything in `~/Clients`. Keep client files there, or choose other folders (see **Settings**).
+
+<details>
+<summary>Prefer to edit Claude Code's settings yourself?</summary>
+
+Add this to `~/.claude/settings.json`, replacing `/path/to/prompt-guard` (twice) with the folder's real path (run `pwd` in it). If the file already has settings, keep them and merge these two entries into your existing `hooks`.
 
 ```json
 {
@@ -131,18 +197,15 @@ An empty watchlist is fine: everything goes through until you add names.
 }
 ```
 
-   If the file already had settings in it, keep them: add the `hooks` section alongside them, or merge these two entries into your existing `hooks`.
+Start Claude Code and type `/hooks`: you should see **UserPromptSubmit** and **PreToolUse** listed.
 
-4. Start Claude Code and type `/hooks`. You should see **UserPromptSubmit** and **PreToolUse** listed.
-5. **Test it:** add `Test Client` to your watchlist, then ask Claude Code *"Write a note for Test Client"*. It should be blocked before anything is sent. Remove `Test Client` afterwards.
+</details>
 
-Client folders: by default, Claude Code is stopped from opening anything in `~/Clients`. Keep client files there, or choose other folders (see **Settings**).
-
-### Part B: any other AI tool (a quick check before pasting)
+### 4. Other AI tools: a quick check before pasting (optional)
 
 Other tools can't be stopped automatically, so make checking a habit: copy your text, type `pg`, and only paste if it says **Clear**.
 
-Set up the `pg` shortcut once. Use the path from Part A, step 1, and add the line for your system to your shell's settings file:
+Set up the `pg` shortcut once. Setup printed the exact line for your system; add it to your shell's settings file. Or use the line below, with the prompt-guard folder's real path:
 
 | System | Add this line to | Line |
 |---|---|---|
@@ -152,7 +215,7 @@ Set up the `pg` shortcut once. Use the path from Part A, step 1, and add the lin
 
 Open a new terminal, copy some text, and type `pg`.
 
-### Part C: git commits
+### 5. Git commits (optional)
 
 In each repository you want protected:
 
@@ -208,10 +271,11 @@ Set these as environment variables if you want something other than the defaults
 | `PROMPT_GUARD_WARN` | off | Set to `1` to switch warnings on |
 | `PROMPT_GUARD_ALLOWLIST` | `~/.prompt-guard/allowlist.txt` | Words that are fine to send and shouldn't trigger warnings, such as your own name and product names |
 | `PROMPT_GUARD_FOLDERS` | `~/Clients` | Folders Claude Code can't open, separated by `:` (`;` on Windows) |
+| `PROMPT_GUARD_CLAUDE_SETTINGS` | `~/.claude/settings.json` | The Claude Code settings file that setup and doctor use |
 
 ## Turn it off or remove it
 
-- **Claude Code:** delete the two prompt-guard entries from the `hooks` section of `~/.claude/settings.json`, then restart Claude Code.
+- **Claude Code:** delete the two prompt-guard entries from the `hooks` section of `~/.claude/settings.json`, then restart Claude Code. (Setup saved a backup of the file as it was before, named `settings.json.backup-` and the date.)
 - **The `pg` shortcut:** delete its line from your shell's settings file.
 - **git:** in that repository, delete `.git/hooks/pre-commit` and `.git/hooks/commit-msg` (if they say `# prompt-guard` inside). For a single commit, `git commit --no-verify` skips all git hooks: use it knowingly, not by habit.
 - **Your watchlist** stays in `~/.prompt-guard` until you delete it.
@@ -231,6 +295,7 @@ Be clear about these before you rely on it:
 
 - **It fails closed.** If your watchlist file is missing, Claude Code prompts and git commits are stopped with a message saying how to fix it, so the safety net is never silently off.
 - **Its messages are for you only.** In Claude Code they're shown to you, not sent to the AI.
+- **Something not working?** Run `node bin/doctor.js` first.
 - **Exit codes** for scripts: `0` clear, `1` warnings only, `2` blocked, `3` no watchlist.
 
 ## Make it your own
@@ -259,7 +324,7 @@ Adding a warning pattern? Add a test showing what it catches **and** one showing
 npm test
 ```
 
-36 tests, using made-up clients and people only. The git tests use real temporary repositories. Never put real client data in tests.
+45 tests, using made-up clients and people only. The git tests use real temporary repositories. Never put real client data in tests.
 
 ## Contributing, security and licence
 

@@ -1,11 +1,13 @@
 {
   "name": "prompt-guard",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "A local check that stops client names and details reaching AI tools. No dependencies, nothing hosted, no AI judging your text.",
   "bin": {
     "prompt-guard": "bin/prompt-guard.js",
-    "prompt-guard-install-git-hooks": "bin/install-git-hooks.js"
+    "prompt-guard-install-git-hooks": "bin/install-git-hooks.js",
+    "prompt-guard-setup": "bin/setup.js",
+    "prompt-guard-doctor": "bin/doctor.js"
   },
   "scripts": {
     "test": "node --test"
