@@ -32,6 +32,10 @@ flowchart TD
 
 The check happens on your computer, against your list. It also stops Claude Code opening the folders where you keep client files.
 
+In Claude Code, a blocked prompt looks like this:
+
+![prompt-guard stopping a prompt in Claude Code because it names a client from the watchlist](docs/claude-code-block.png)
+
 ## Try it in two minutes
 
 You'll need [Node.js](https://nodejs.org) version 20 or later, and git. To check, run `node --version` in a terminal.
