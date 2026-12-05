@@ -18,20 +18,19 @@ It's for anyone who uses AI tools alongside client work: freelancers, consultant
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph local["On your computer"]
-        F["Claude Code opening<br/>a client folder"] --> X["Refused"]
-        P["Claude Code prompt"] --> C{"Any watchlist<br/>name in it?"}
-        T["Text you copied,<br/>checked with pg"] --> C
-        G["git commit"] --> C
-        C -- "Yes" --> S["Stopped: you see<br/>what matched"]
-        S --> R["Rewrite in<br/>general terms"]
-        R --> C
-    end
-    C -- "No" --> O["Sent to the AI tool,<br/>or committed"]
+flowchart TD
+    A["You send a prompt, paste text or make a commit"] --> B{"Any name from<br/>your watchlist?"}
+    B -- "No" --> C["✓ It goes through as normal"]
+    B -- "Yes" --> D["✗ Stopped, and you're shown<br/>which name it found"]
+    D --> E["Reword it without the name"]
+    E --> B
+    classDef ok fill:#e6f4ea,stroke:#2e7d32,color:#111
+    classDef stop fill:#fdecea,stroke:#c62828,color:#111
+    class C ok
+    class D stop
 ```
 
-Your text is checked on your computer, against your list, before it goes anywhere. Only text with no watchlist names in it gets through.
+The check happens on your computer, against your list. It also stops Claude Code opening the folders where you keep client files.
 
 ## Try it in two minutes
 
