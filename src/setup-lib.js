@@ -73,6 +73,14 @@ function pgLine(platform = process.platform) {
   return { file: '~/.bashrc', line: `alias pg='xclip -o -selection clipboard | node ${cli} --warn'` };
 }
 
+/** The `pgw` shortcut line for this system, so the watchlist commands work from any folder. */
+function pgwLine(platform = process.platform) {
+  const tool = slash(path.join(BIN, 'watchlist.js'));
+  if (platform === 'darwin') return { file: '~/.zshrc', line: `alias pgw='node "${tool}"'` };
+  if (platform === 'win32') return { file: 'your PowerShell profile (notepad $PROFILE)', line: `function pgw { node "${tool}" @args }` };
+  return { file: '~/.bashrc', line: `alias pgw='node "${tool}"'` };
+}
+
 const WATCHLIST_TEMPLATE = `# prompt-guard watchlist: names that must never reach an AI tool or a commit.
 # One name per line. Lines starting with # are notes.
 # A [heading] says which client the lines below belong to. For example:
@@ -87,5 +95,5 @@ const WATCHLIST_TEMPLATE = `# prompt-guard watchlist: names that must never reac
 
 module.exports = {
   PROMPT_HOOK, FOLDER_HOOK, FOLDER_MATCHER, settingsPath, readSettings, hookCommands, findOurs,
-  scriptPathIn, isInsideGitRepo, gitHooksDir, pgLine, WATCHLIST_TEMPLATE, slash,
+  scriptPathIn, isInsideGitRepo, gitHooksDir, pgLine, pgwLine, WATCHLIST_TEMPLATE, slash,
 };

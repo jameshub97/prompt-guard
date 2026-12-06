@@ -49,7 +49,7 @@ async function setUpWatchlist() {
   fs.mkdirSync(path.dirname(watchlistPath), { recursive: true, mode: 0o700 });
   fs.writeFileSync(watchlistPath, lib.WATCHLIST_TEMPLATE, { mode: 0o600, flag: 'wx' });
   console.log(`   ✓ Created ${watchlistPath} (readable only by you).`);
-  console.log('     Open it and add your clients\' names, one per line.');
+  console.log('     Add your clients with pgw suggest and pgw add (see step 3 for the pgw shortcut).');
   return true;
 }
 
@@ -100,13 +100,18 @@ async function setUpClaude() {
 }
 
 function showShortcuts() {
+  const pgw = lib.pgwLine();
+  console.log('\n3. Your watchlist: the `pgw` shortcut');
+  console.log(`   Add this line to ${pgw.file}, then open a new terminal:`);
+  console.log(`     ${pgw.line}`);
+  console.log('   Then: pgw suggest (offers your client folder names), pgw add (asks you step by step), pgw list.');
   const pg = lib.pgLine();
   const install = lib.slash(path.join(__dirname, 'install-git-hooks.js'));
-  console.log('\n3. Other AI tools: the `pg` check (optional)');
+  console.log('\n4. Other AI tools: the `pg` check (optional)');
   console.log(`   Add this line to ${pg.file}, then open a new terminal:`);
   console.log(`     ${pg.line}`);
   console.log('   Then copy text, type pg, and only paste if it says Clear.');
-  console.log('\n4. Git commits (optional, once per repository)');
+  console.log('\n5. Git commits (optional, once per repository)');
   console.log('   From inside the repository, run:');
   console.log(`     node "${install}"`);
 }

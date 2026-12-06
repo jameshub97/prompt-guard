@@ -39,10 +39,11 @@ In Claude Code, a blocked prompt looks like this:
 
 ## What's new
 
-**0.3.0:** two new commands make setup easier. `node bin/setup.js` creates your watchlist and connects Claude Code in one go, and `node bin/doctor.js` checks everything is switched on and tells you how to fix anything that isn't.
+**0.4.0:** fill in your watchlist without opening the file. `suggest` offers your client folder names, `add` asks you step by step, `import` reads a CRM or invoicing export, `list` shows what's on it, and `remove` takes things off. Setup prints a `pgw` shortcut so they work from any folder. See **Fill in your watchlist** below.
 
 | Version | What it added |
 |---|---|
+| 0.4.0 | `watchlist.js`: `add`, `suggest`, `import` (CSV), `list` and `remove` |
 | 0.3.0 | `setup` and `doctor` commands |
 | 0.2.1 | Catches more forms of a name: "AcmeFreight", "acme%20freight", hidden characters, plurals |
 | 0.2.0 | Git hooks: client names can't end up in commits |
@@ -62,7 +63,7 @@ cd prompt-guard
 npm test
 ```
 
-You should see a line saying `pass 45` and another saying `fail 0`.
+You should see a line saying `pass 65` and another saying `fail 0`.
 
 **2. Make a practice watchlist with one made-up client.**
 
@@ -131,13 +132,128 @@ It asks before changing anything, then:
 
 - **creates your watchlist** at `~/.prompt-guard/watchlist.txt`, readable only by you (if you don't have one yet);
 - **connects Claude Code:** it backs up `~/.claude/settings.json`, keeps everything already in it, and adds the two prompt-guard hooks;
-- **prints the `pg` line** for your system and the git command (steps 4 and 5 below).
+- **prints two shortcuts** for your system: `pgw` for your watchlist and `pg` for checking text before you paste it (step 4), plus the git command (step 5).
 
 It's safe to run again: it only adds what's missing. Don't use Claude Code? Answer `n` to that step.
 
 ### 2. Fill in your watchlist
 
-Open `~/.prompt-guard/watchlist.txt` in any text editor and add your clients, one name per line. Type it yourself: don't ask an AI tool to help write it.
+Your watchlist is a plain text file of names, grouped by client. A few commands fill it in, so you never need to open the file. Type the names yourself: don't ask an AI tool to help write them.
+
+> **Tip:** setup prints a `pgw` shortcut. Add it to your shell's settings file and you can run these from any folder, as `pgw suggest`, `pgw add` and `pgw list`. The examples below use the full form, which works from the prompt-guard folder.
+
+**Start from your client folders.** If you keep client work in `~/Clients`, this offers each folder name as a client:
+
+```bash
+node bin/watchlist.js suggest
+```
+
+```text
+Add "Acme Freight" as a client (from the folder "Acme-Freight")? [y/N] y
+Add "Bramble Health" as a client (from the folder "bramble_health")? [y/N] y
+Added 2 clients.
+```
+
+It reads folder names only, never the files inside them, and nothing is added unless you say yes.
+
+**Add each client's people, codenames and email domains.** Run `add` on its own and it asks you, step by step:
+
+```bash
+node bin/watchlist.js add
+```
+
+```text
+Which client? (press Enter for none) Acme Freight
+"Acme Freight" itself goes on the list too.
+Add names one per line: people, codenames, email domains. Press Enter on an empty line when you're done.
+> Jo Bloggs
+> Project Kestrel
+> acme-freight.co.uk
+>
+Added 4 entries under [Acme Freight].
+```
+
+Or do it in one line: `node bin/watchlist.js add "Jo Bloggs" "Project Kestrel" --client "Acme Freight"`.
+
+Names already on the list are skipped, including other spellings of them, so it's safe to add the same name twice.
+
+**See what's on it:**
+
+```bash
+node bin/watchlist.js list
+```
+
+```text
+/Users/you/.prompt-guard/watchlist.txt: 5 entries (shown on this screen only)
+
+Acme Freight (4)
+  Acme Freight
+  Jo Bloggs
+  Project Kestrel
+  acme-freight.co.uk
+Bramble Health (1)
+  Bramble Health
+```
+
+Sharing your screen? `node bin/watchlist.js list --counts` shows the numbers without the names.
+
+**Made a mistake?** Take a name off, or a whole client:
+
+```bash
+node bin/watchlist.js remove "Jo Bloggs"
+node bin/watchlist.js remove --client "Acme Freight"
+```
+
+Other spellings count, so `remove "jo-bloggs"` works too. Removing a client asks first.
+
+**Import from a spreadsheet.** If your clients are in a CRM or invoicing tool, export them as a CSV and import it:
+
+```bash
+node bin/watchlist.js import clients.csv
+```
+
+```text
+Columns in clients.csv:
+  ✓ Company  → client names
+  ✓ Contact name  → people
+  ✓ Email  → email domains only
+  · Invoice total  (ignored)
+  · Notes  (ignored)
+
+Would add 31 entries across 9 clients.
+  4 personal email addresses (like gmail.com) left out, so they don't block everything.
+  3 single first names held back, because they'd block ordinary text: Sam, Chris, Priya
+    Add any you really type with pgw add, or rerun with --include-single-names.
+Add them? [y/N]
+```
+
+- **It picks columns with simple rules,** from their headings and what's in them: company or client columns become clients, name or contact columns become people, and email columns give the company's domain. Amounts, dates, notes, phone numbers and anything else are ignored. No AI is involved.
+- **You see the plan before anything is written,** and nothing is added until you say yes.
+- **Single first names are held back,** because "Sam" would block ordinary text. Add the ones you actually type with `add`.
+- **Choose the columns yourself** if the guess is wrong: `--client "Company" --names "Contact,Account manager" --domains "Email"`.
+- **Your CSV is never changed.** Delete it afterwards or keep it somewhere safe: it's client data.
+
+**How entries are matched:**
+
+| You add | It also catches | It doesn't catch |
+|---|---|---|
+| `Acme Freight` | "acme freight", "AcmeFreight", "ACME-FREIGHT", "Acme%20Freight", "Acme Freights" | "Acme Frieght" (a typo), "the freight company" |
+| `Jo` | "Jo", "jo@acme-freight.co.uk" | "Joanne", "Jordan": single words match whole words only |
+| `acme-freight.co.uk` | "jo@acme-freight.co.uk" | other companies' domains |
+
+**Tips:**
+
+- **Add the short forms you actually type.** If you ever write "Jo", "AF" or just "Kestrel", add each one.
+- **You don't need spelling variants.** One line covers the forms in the table above.
+- **Avoid everyday words.** A client called "Bramble" would also block "bramble jam". Use the fuller name ("Bramble Health") unless the short one is what slips out.
+- **Treat the watchlist as client data.** Back it up, and never put it in a git repository.
+
+An empty watchlist is fine: everything goes through until you add names.
+
+<details>
+<summary>Prefer to edit the file yourself?</summary>
+
+Open `~/.prompt-guard/watchlist.txt` in any text editor. One name per line, with a `[heading]` for each client:
 
 ```text
 # Lines starting with # are notes. A [heading] says which client the lines below belong to.
@@ -149,14 +265,9 @@ Project Kestrel
 acme-freight.co.uk
 ```
 
-**Tips:**
+Keep the file readable only by you (`chmod 600 ~/.prompt-guard/watchlist.txt`). `node bin/doctor.js` checks this for you.
 
-- **Add the short forms you actually type.** It matches whole names, so if you ever write "Jo", "AF" or just "Kestrel", give each its own line.
-- **You don't need spelling variants.** From the one line "Acme Freight", it also catches "AcmeFreight", "acmefreight", "acme_freight", "ACME-FREIGHT", "Acme%20Freight" and "Acme Freights".
-- **Avoid everyday words.** A client called "Bramble" would also block "bramble jam". Use the fuller name ("Bramble Health") unless the short one is what slips out.
-- **Treat this file as client data.** Back it up, and never put it in a git repository.
-
-An empty watchlist is fine: everything goes through until you add names.
+</details>
 
 ### 3. Check it's all switched on
 
@@ -319,7 +430,7 @@ Be clear about these before you rely on it:
 
 | To change... | Edit | Notes |
 |---|---|---|
-| What gets blocked | `~/.prompt-guard/watchlist.txt` | One name per line, `[Client]` headings |
+| What gets blocked | `node bin/watchlist.js add`, or `~/.prompt-guard/watchlist.txt` | One name per line, `[Client]` headings |
 | Words that shouldn't trigger warnings | `~/.prompt-guard/allowlist.txt` | Your name, product names, tools you mention often |
 | Which folders are off limits | `PROMPT_GUARD_FOLDERS` | Separate several with `:` (`;` on Windows) |
 | The warning patterns | `src/guard.js`, `WARN_PATTERNS` | Each is a name and a regular expression, for example invoice or ticket numbers in your field |
@@ -341,7 +452,7 @@ Adding a warning pattern? Add a test showing what it catches **and** one showing
 npm test
 ```
 
-45 tests, using made-up clients and people only. The git tests use real temporary repositories. Never put real client data in tests.
+65 tests, using made-up clients and people only. The git tests use real temporary repositories. Never put real client data in tests.
 
 ## Contributing, security and licence
 

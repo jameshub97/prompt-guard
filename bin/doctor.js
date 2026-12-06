@@ -32,7 +32,7 @@ if (!cfg.watchlistFound) {
   fail(`No watchlist at ${cfg.watchlistPath}, so every check fails closed`, `Run ${SETUP}`);
 } else {
   if (cfg.watchlist.length) ok(`${cfg.watchlistPath} has ${cfg.watchlist.length} ${cfg.watchlist.length === 1 ? 'entry' : 'entries'}`);
-  else note(`${cfg.watchlistPath} is empty, so nothing will be blocked`, 'Add your clients\' names, one per line.');
+  else note(`${cfg.watchlistPath} is empty, so nothing will be blocked`, `node "${lib.slash(path.join(__dirname, 'watchlist.js'))}" add "Client name" --client "Client name"`);
   if (process.platform !== 'win32') {
     const mode = fs.statSync(cfg.watchlistPath).mode & 0o777;
     if (mode & 0o077) note(`Other users on this computer can read it (permissions ${mode.toString(8)})`, `chmod 600 "${cfg.watchlistPath}"`);

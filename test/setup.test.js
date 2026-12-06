@@ -126,3 +126,10 @@ test('doctor flags a watchlist others can read', { skip: process.platform === 'w
   fs.chmodSync(s.watchlist, 0o644);
   assert.match(s.run(DOCTOR).stdout, /Other users on this computer can read it/);
 });
+
+test('setup prints the pgw shortcut for the watchlist commands', () => {
+  const s = sandbox();
+  const r = s.run(SETUP, '--yes');
+  assert.match(r.stdout, /the `pgw` shortcut/);
+  assert.match(r.stdout, /pgw.*watchlist\.js/);
+});
