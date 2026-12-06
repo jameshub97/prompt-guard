@@ -4,6 +4,7 @@
 [![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![Node 20 or later](https://img.shields.io/badge/node-20%2B-339933.svg)
 ![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)
+[![Latest release](https://img.shields.io/github/v/release/jameshub97/prompt-guard?label=latest%20release)](https://github.com/jameshub97/prompt-guard/releases)
 
 **Stops you accidentally sending a client's name or details to an AI tool.**
 
@@ -35,6 +36,19 @@ The check happens on your computer, against your list. It also stops Claude Code
 In Claude Code, a blocked prompt looks like this:
 
 ![prompt-guard stopping a prompt in Claude Code because it names a client from the watchlist](docs/claude-code-block.png)
+
+## What's new
+
+**0.3.0:** two new commands make setup easier. `node bin/setup.js` creates your watchlist and connects Claude Code in one go, and `node bin/doctor.js` checks everything is switched on and tells you how to fix anything that isn't.
+
+| Version | What it added |
+|---|---|
+| 0.3.0 | `setup` and `doctor` commands |
+| 0.2.1 | Catches more forms of a name: "AcmeFreight", "acme%20freight", hidden characters, plurals |
+| 0.2.0 | Git hooks: client names can't end up in commits |
+| 0.1.0 | Claude Code prompt check, client folder guard, the `pg` check for other AI tools |
+
+Full details are in [CHANGELOG.md](CHANGELOG.md) and on the [Releases page](https://github.com/jameshub97/prompt-guard/releases).
 
 ## Try it in two minutes
 
