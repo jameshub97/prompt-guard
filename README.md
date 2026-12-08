@@ -454,6 +454,10 @@ npm test
 
 65 tests, using made-up clients and people only. The git tests use real temporary repositories. Never put real client data in tests.
 
+## Who made it
+
+Built by James Carr at [TFM Labs](https://www.tfmlabs.co.uk). If you're building with AI and want your assistant tested, or need help with test automation, [get in touch](https://www.tfmlabs.co.uk/ai-security).
+
 ## Contributing, security and licence
 
 - Ideas and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The rules are short: no dependencies, no network calls, no AI judging text, made-up data only.
