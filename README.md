@@ -463,4 +463,4 @@ Built by James Carr at [TFM Labs](https://www.tfmlabs.co.uk). If you're building
 - Ideas and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The rules are short: no dependencies, no network calls, no AI judging text, made-up data only.
 - Found a way to get a name past it? Please report it privately: see [SECURITY.md](SECURITY.md).
 - Maintained in spare time, with no guaranteed support. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
-- MIT licence. Made by [TFM Labs](https://frixe.io) (Tech Friction Methods Ltd).
+- MIT licence. Made by [TFM Labs](https://www.tfmlabs.co.uk) (Tech Friction Methods Ltd).
